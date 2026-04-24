@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Afim</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <span class="logo">Afim</span>
+        <p class="tagline">Your AI coding memory</p>
+      </div>
+      <button type="button" id="settingsBtn" class="settings-btn" aria-label="Open settings" title="Settings">
+        ⚙
+      </button>
+    </header>
+
+    <div class="view-shell">
+      <section id="mainView" class="view-panel main-view">
+        <button type="button" id="saveBtn" class="btn btn-primary">
+          Save This Session
+        </button>
+
+        <button type="button" id="scanBtn" class="btn btn-secondary btn-scan">
+          Scan Current Chat
+        </button>
+
+        <p class="scan-note">Navigate to any past chat and click Scan to save it.</p>
+
+        <div class="search-wrap">
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="Search sessions…"
+            autocomplete="off"
+          />
+        </div>
+
+        <section class="list-section">
+          <div id="emptyState" class="empty-state hidden" role="status">
+            No sessions saved yet. Start a coding chat and click Save.
+          </div>
+          <ul id="sessionList" class="session-list" aria-label="Saved sessions"></ul>
+        </section>
+
+        <section class="fix-bug-section" aria-label="Fix a bug">
+          <h2 class="fix-bug-heading">Fix a Bug</h2>
+          <textarea
+            id="bugDescription"
+            class="bug-textarea"
+            placeholder="Describe your current bug..."
+            rows="4"
+            autocomplete="off"
+          ></textarea>
+          <button type="button" id="analyzeBtn" class="btn btn-primary btn-analyze">
+            Analyze Bug
+          </button>
+          <div id="agentLoading" class="agent-loading hidden" aria-live="polite"></div>
+          <div id="agentResults" class="agent-results hidden" aria-label="Agent results"></div>
+        </section>
+
+        <footer class="footer">Afim v1.0</footer>
+      </section>
+
+      <section id="settingsView" class="view-panel settings-view" aria-label="Settings">
+        <div class="settings-top">
+          <button type="button" id="settingsBackBtn" class="settings-back-btn" aria-label="Back to main view">
+            ←
+          </button>
+          <h2 class="settings-heading">Settings</h2>
+        </div>
+
+        <p id="settingsWelcome" class="settings-welcome hidden">
+          Welcome to Afim! Add your free Groq API key to get started. It takes 2 minutes.
+        </p>
+
+        <div class="provider-section" role="radiogroup" aria-label="Choose your AI Provider">
+          <p class="provider-label">Choose your AI Provider:</p>
+          <label class="provider-option">
+            <input type="radio" name="aiProvider" value="groq" />
+            <span class="provider-badge provider-badge-groq">Groq (free, recommended)</span>
+          </label>
+          <label class="provider-option">
+            <input type="radio" name="aiProvider" value="gemini" />
+            <span class="provider-badge provider-badge-gemini">Google Gemini (free tier)</span>
+          </label>
+          <label class="provider-option">
+            <input type="radio" name="aiProvider" value="openai" />
+            <span class="provider-badge provider-badge-openai">OpenAI (ChatGPT)</span>
+          </label>
+        </div>
+
+        <label for="apiKeyInput" id="apiKeyLabel" class="settings-label">Your Groq API Key (free)</label>
+        <input
+          type="password"
+          id="apiKeyInput"
+          class="settings-input"
+          placeholder="gsk_..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <a
+          id="apiKeyLink"
+          class="settings-link"
+          href="https://console.groq.com"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Get your free key at console.groq.com
+        </a>
+
+        <p id="currentApiKey" class="current-key">Current key: not set</p>
+
+        <button type="button" id="saveApiKeyBtn" class="btn btn-primary">
+          Save
+        </button>
+
+        <p class="settings-note">Your key is stored only on your device. We never see it.</p>
+      </section>
+    </div>
+  </div>
+
+  <div id="toastHost" class="toast-host" aria-live="polite"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
