@@ -219,6 +219,28 @@ async function handleAnalyzeBug(message, sendResponse) {
   }
 }
 
+const ACHIEVEMENTS_STORAGE_KEY = 'afim_achievements';
+
+/**
+ * Keep local achievement flags in sync after a save (popup reads the same key).
+ */
+async function syncAchievementsWithSessionCount() {
+  try {
+    const all = await chrome.storage.local.get(null);
+    const count = Object.keys(all).filter((k) => k.startsWith('session_')).length;
+    const r = await chrome.storage.local.get(ACHIEVEMENTS_STORAGE_KEY);
+    const prev = r[ACHIEVEMENTS_STORAGE_KEY] || {};
+    const next = {
+      firstSave: !!prev.firstSave || count >= 1,
+      bugHunter: !!prev.bugHunter || count >= 10,
+      powerUser: !!prev.powerUser || count >= 50,
+    };
+    await chrome.storage.local.set({ [ACHIEVEMENTS_STORAGE_KEY]: next });
+  } catch (e) {
+    console.warn('[Afim background] syncAchievementsWithSessionCount failed:', e);
+  }
+}
+
 async function handleSummarizeSession(message, sendResponse) {
   const { messages, platform } = message;
 
@@ -249,6 +271,8 @@ async function handleSummarizeSession(message, sendResponse) {
 
     await chrome.storage.local.set({ [id]: saved });
     console.log('[Afim background] Saved session:', id, title);
+
+    await syncAchievementsWithSessionCount();
 
     sendResponse({ success: true, saved });
   } catch (e) {

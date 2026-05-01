@@ -23,6 +23,17 @@ const apiKeyLink = document.getElementById('apiKeyLink');
 const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
 const currentApiKey = document.getElementById('currentApiKey');
 const appRoot = document.querySelector('.app');
+const exportBtn = document.getElementById('exportBtn');
+const exportMenu = document.getElementById('exportMenu');
+const exportJsonBtn = document.getElementById('exportJsonBtn');
+const exportMdBtn = document.getElementById('exportMdBtn');
+const sortSelect = document.getElementById('sortSelect');
+const dateRangeSelect = document.getElementById('dateRangeSelect');
+const metricTimeSaved = document.getElementById('metricTimeSaved');
+const metricWeek = document.getElementById('metricWeek');
+const metricTotal = document.getElementById('metricTotal');
+const metricModel = document.getElementById('metricModel');
+const achievementsRow = document.getElementById('achievementsRow');
 
 /** All sessions loaded from storage (newest first after sort). */
 let allSessions = [];
@@ -51,6 +62,22 @@ const PROVIDER_CONFIG = {
     keyText: 'Get your key at platform.openai.com',
     placeholder: 'sk-...',
   },
+};
+
+const ACHIEVEMENTS_STORAGE_KEY = 'afim_achievements';
+const SECONDS_PER_MESSAGE_ESTIMATE = 12;
+
+const TAG_LABELS = {
+  bug: 'Bug Fix',
+  feature: 'Feature',
+  refactor: 'Refactor',
+  learning: 'Learning',
+};
+
+const ACH_LABELS = {
+  firstSave: 'First Save',
+  bugHunter: 'Bug Hunter',
+  powerUser: 'Power User',
 };
 
 function log(...args) {
@@ -227,10 +254,182 @@ function formatDate(iso) {
   }
 }
 
-function previewLines(summary) {
-  if (!summary) return '';
-  const lines = summary.split(/\r?\n/).filter((l) => l.trim().length);
-  return lines.slice(0, 2).join('\n');
+function stripMarkdownForPreview(text) {
+  if (!text) return '';
+  let s = String(text);
+  s = s.replace(/\*\*([^*]+)\*\*/g, '$1');
+  s = s.replace(/__([^_]+)__/g, '$1');
+  s = s.replace(/`([^`]+)`/g, '$1');
+  s = s.replace(/\*([^*]+)\*/g, '$1');
+  s = s.replace(/~~([^~]+)~~/g, '$1');
+  s = s.replace(/^#{1,6}\s?/gm, '');
+  s = s.replace(/^[\s>*-]{0,3}[-*+]\s+/gm, '');
+  s = s.replace(/^\d+\.\s+/gm, '');
+  return s.trim();
+}
+
+function inferTagsFromSummary(summary) {
+  const s = (summary || '').toLowerCase();
+  const raw = summary || '';
+  const tags = [];
+  if (/\*\*bug:\*\*|(^|\n)\s*\*\*bug:\*\*/i.test(raw) || /(^|\n)\s*bug:/i.test(raw) || /\bbug\b/.test(s)) {
+    tags.push('bug');
+  }
+  if (/feature|implement/.test(s)) tags.push('feature');
+  if (/refactor|cleanup/.test(s)) tags.push('refactor');
+  if (/explain|how does|concept/.test(s)) tags.push('learning');
+  return [...new Set(tags)];
+}
+
+function formatDurationFromSeconds(totalSeconds) {
+  const s = Math.max(0, Math.floor(totalSeconds || 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+
+function startOfLocalWeek() {
+  const d = new Date();
+  const day = d.getDay();
+  const daysFromMonday = day === 0 ? 6 : day - 1;
+  d.setDate(d.getDate() - daysFromMonday);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+function mostActivePlatform(sessions) {
+  if (!sessions.length) return null;
+  const counts = { chatgpt: 0, claude: 0 };
+  for (const s of sessions) {
+    const p = s.platform === 'claude' ? 'claude' : 'chatgpt';
+    counts[p] += 1;
+  }
+  return counts.claude > counts.chatgpt ? 'claude' : 'chatgpt';
+}
+
+function updateStatsPanel() {
+  if (!metricTimeSaved || !metricWeek || !metricTotal || !metricModel) return;
+
+  const totalMsgs = allSessions.reduce((a, s) => a + (s.messageCount || 0), 0);
+  const estSeconds = totalMsgs * SECONDS_PER_MESSAGE_ESTIMATE;
+  metricTimeSaved.textContent = formatDurationFromSeconds(estSeconds);
+
+  const weekStart = startOfLocalWeek().getTime();
+  const weekCount = allSessions.filter((s) => new Date(s.date || 0).getTime() >= weekStart).length;
+  metricWeek.textContent = String(weekCount);
+
+  metricTotal.textContent = String(allSessions.length);
+
+  const plat = mostActivePlatform(allSessions);
+  if (!plat) {
+    metricModel.textContent = '—';
+  } else {
+    metricModel.textContent = plat === 'claude' ? 'Claude' : 'ChatGPT';
+  }
+}
+
+function getDateRangeCutoffMs() {
+  if (!dateRangeSelect) return null;
+  const v = dateRangeSelect.value;
+  if (v === '7d') return Date.now() - 7 * 86400000;
+  if (v === '30d') return Date.now() - 30 * 86400000;
+  return null;
+}
+
+function getActiveFilterChip() {
+  const active = document.querySelector('.filter-chip.is-active');
+  return active && active.dataset.filter ? active.dataset.filter : 'all';
+}
+
+function sessionMatchesChip(session, chip) {
+  if (chip === 'all') return true;
+  if (chip === 'chatgpt') return session.platform !== 'claude';
+  if (chip === 'claude') return session.platform === 'claude';
+  const tags = inferTagsFromSummary(session.summary);
+  if (chip === 'bug') return tags.includes('bug');
+  if (chip === 'feature') return tags.includes('feature');
+  if (chip === 'refactor') return tags.includes('refactor');
+  if (chip === 'learning') return tags.includes('learning');
+  return true;
+}
+
+function getFilteredSessions() {
+  let list = allSessions.slice();
+  const cutoff = getDateRangeCutoffMs();
+  if (cutoff !== null) {
+    list = list.filter((s) => new Date(s.date || 0).getTime() >= cutoff);
+  }
+  const chip = getActiveFilterChip();
+  list = list.filter((s) => sessionMatchesChip(s, chip));
+  const q = (searchInput.value || '').trim().toLowerCase();
+  if (q) {
+    list = list.filter((s) => {
+      const title = (s.title || '').toLowerCase();
+      const summary = (s.summary || '').toLowerCase();
+      return title.includes(q) || summary.includes(q);
+    });
+  }
+  return list;
+}
+
+function sortSessions(list) {
+  const mode = sortSelect ? sortSelect.value : 'recent';
+  const arr = list.slice();
+  if (mode === 'longest') {
+    arr.sort((a, b) => (b.messageCount || 0) - (a.messageCount || 0));
+    return arr;
+  }
+  if (mode === 'views') {
+    arr.sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0));
+    return arr;
+  }
+  arr.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+  return arr;
+}
+
+function getFilteredAndSortedSessions() {
+  return sortSessions(getFilteredSessions());
+}
+
+function buildSessionMarkdown(session) {
+  const title = session.title || 'Untitled';
+  const model = session.platform === 'claude' ? 'Claude' : 'ChatGPT';
+  const head = `# ${title}\n${formatDate(session.date)} · ${model}\n\n`;
+  return head + (session.summary || '');
+}
+
+function downloadTextFile(filename, text, mime) {
+  const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+function exportAllAsJson() {
+  const text = JSON.stringify(allSessions, null, 2);
+  downloadTextFile(`afim-sessions-${Date.now()}.json`, text, 'application/json');
+  showToast('Exported JSON.', 'success');
+}
+
+function exportAllAsMarkdown() {
+  const blocks = allSessions.map((s) => buildSessionMarkdown(s) + '\n\n---\n\n');
+  downloadTextFile(`afim-sessions-${Date.now()}.md`, blocks.join('').trim(), 'text/markdown');
+  showToast('Exported Markdown.', 'success');
+}
+
+function renderSkeletonCards() {
+  sessionList.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const li = document.createElement('li');
+    li.className = 'card skeleton';
+    li.innerHTML =
+      '<div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div>';
+    sessionList.appendChild(li);
+  }
 }
 
 async function loadSessionsFromStorage() {
@@ -251,32 +450,74 @@ async function loadSessionsFromStorage() {
   return allSessions;
 }
 
-function applySearchFilter() {
-  const q = (searchInput.value || '').trim().toLowerCase();
-  sessionList.querySelectorAll('.card').forEach((card) => {
-    const title = (card.dataset.title || '').toLowerCase();
-    const summary = (card.dataset.summary || '').toLowerCase();
-    const match = !q || title.includes(q) || summary.includes(q);
-    card.classList.toggle('hidden', !match);
-  });
+function renderAchievementsRow(state) {
+  if (!achievementsRow) return;
+  achievementsRow.innerHTML = '';
+  const defs = [
+    { key: 'firstSave', label: 'First save' },
+    { key: 'bugHunter', label: 'Bug hunter' },
+    { key: 'powerUser', label: 'Power user' },
+  ];
+  for (const d of defs) {
+    const span = document.createElement('span');
+    span.className = 'achievement-badge' + (state[d.key] ? ' is-unlocked' : '');
+    span.textContent = d.label;
+    achievementsRow.appendChild(span);
+  }
+}
+
+async function processAchievements() {
+  const stored = await chrome.storage.local.get(ACHIEVEMENTS_STORAGE_KEY);
+  const prev = stored[ACHIEVEMENTS_STORAGE_KEY] || {};
+  const count = allSessions.length;
+  const next = {
+    firstSave: !!prev.firstSave || count >= 1,
+    bugHunter: !!prev.bugHunter || count >= 10,
+    powerUser: !!prev.powerUser || count >= 50,
+  };
+
+  for (const key of ['firstSave', 'bugHunter', 'powerUser']) {
+    if (next[key] && !prev[key]) {
+      showToast(`Achievement unlocked: ${ACH_LABELS[key]}`, 'success');
+    }
+  }
+
+  await chrome.storage.local.set({ [ACHIEVEMENTS_STORAGE_KEY]: next });
+  renderAchievementsRow(next);
+}
+
+async function bumpViewCount(sessionId) {
+  const s = allSessions.find((x) => x.id === sessionId);
+  if (!s) return;
+  const next = (s.viewCount || 0) + 1;
+  s.viewCount = next;
+  try {
+    await chrome.storage.local.set({ [sessionId]: { ...s, viewCount: next } });
+  } catch (e) {
+    log('bumpViewCount failed', e);
+  }
 }
 
 function updateEmptyState() {
-  const visibleCards = [...sessionList.querySelectorAll('.card')].filter(
-    (c) => !c.classList.contains('hidden')
-  );
+  const filtered = getFilteredAndSortedSessions();
   const hasAny = allSessions.length > 0;
-  const showEmpty = !hasAny || (searchInput.value.trim() && visibleCards.length === 0);
+  const showEmpty = !hasAny || filtered.length === 0;
 
   if (!hasAny) {
-    emptyState.textContent =
-      'No sessions saved yet. Start a coding chat and click Save.';
-  } else if (searchInput.value.trim() && visibleCards.length === 0) {
-    emptyState.textContent = 'No sessions match your search.';
+    emptyState.textContent = 'No sessions saved yet. Start a coding chat and click Save.';
+  } else if (filtered.length === 0) {
+    emptyState.textContent = 'No sessions match your filters.';
   }
 
   emptyState.classList.toggle('hidden', !showEmpty);
   sessionList.classList.toggle('hidden', !hasAny);
+}
+
+function renderSessionList() {
+  sessionList.innerHTML = '';
+  const rows = getFilteredAndSortedSessions();
+  rows.forEach((s) => sessionList.appendChild(renderCard(s)));
+  updateEmptyState();
 }
 
 function renderCard(session) {
@@ -290,50 +531,135 @@ function renderCard(session) {
   const badgeLabel = platform === 'claude' ? 'Claude' : 'ChatGPT';
   const badgeClass = platform === 'claude' ? 'badge-claude' : 'badge-chatgpt';
 
+  const stripped = stripMarkdownForPreview(session.summary || '');
+  const lineCount = stripped.split(/\r?\n/).filter((l) => l.trim().length).length;
+  const needsReadMore = lineCount > 2;
+
   li.innerHTML = `
     <div class="card-top">
       <h3 class="card-title"></h3>
-      <div class="badges">
-        <span class="badge ${badgeClass}">${badgeLabel}</span>
-      </div>
+      <div class="badges"></div>
     </div>
     <div class="card-meta"></div>
     <div class="card-preview"></div>
+    <div class="card-read-more"></div>
     <div class="card-actions">
-      <button type="button" class="btn btn-secondary btn-copy" data-action="copy">Copy</button>
-      <button type="button" class="btn btn-danger" data-action="delete">Delete</button>
+      <button type="button" class="card-action-btn btn-copy" data-action="copy">Copy</button>
+      <button type="button" class="card-action-btn" data-action="copy-md">Copy MD</button>
+      <button type="button" class="card-action-btn" data-action="export">Export</button>
+      <button type="button" class="card-action-btn card-action-danger" data-action="delete">Delete</button>
     </div>
   `;
 
   li.querySelector('.card-title').textContent = session.title || 'Untitled';
-  li.querySelector('.card-meta').textContent = `${formatDate(session.date)} · ${session.messageCount || 0} messages`;
-  li.querySelector('.card-preview').textContent = previewLines(session.summary);
+  li.querySelector('.card-meta').textContent = `${formatDate(session.date)} · ${
+    session.messageCount || 0
+  } messages`;
+
+  const badges = li.querySelector('.badges');
+  const modelBadge = document.createElement('span');
+  modelBadge.className = 'badge ' + badgeClass;
+  modelBadge.textContent = badgeLabel;
+  badges.appendChild(modelBadge);
+  for (const tag of inferTagsFromSummary(session.summary)) {
+    const chip = document.createElement('span');
+    chip.className = 'tag-chip';
+    chip.textContent = TAG_LABELS[tag] || tag;
+    badges.appendChild(chip);
+  }
+
+  const previewEl = li.querySelector('.card-preview');
+  previewEl.textContent = stripped;
+
+  const readRow = li.querySelector('.card-read-more');
+  if (needsReadMore) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'link-btn';
+    btn.textContent = 'Read more';
+    btn.addEventListener('click', async () => {
+      previewEl.classList.toggle('card-preview-expanded');
+      btn.textContent = previewEl.classList.contains('card-preview-expanded') ? 'Show less' : 'Read more';
+      await bumpViewCount(session.id);
+      if (sortSelect && sortSelect.value === 'views') renderSessionList();
+    });
+    readRow.appendChild(btn);
+  } else {
+    readRow.classList.add('hidden');
+  }
 
   const copyBtn = li.querySelector('[data-action="copy"]');
-  copyBtn.addEventListener('click', () => copyWithFeedback(copyBtn, session.summary || '', 'Copied summary length:'));
+  copyBtn.addEventListener('click', () =>
+    copyWithFeedback(copyBtn, session.summary || '', 'Copied summary length:')
+  );
+
+  const copyMdBtn = li.querySelector('[data-action="copy-md"]');
+  copyMdBtn.addEventListener('click', async () => {
+    await bumpViewCount(session.id);
+    copyWithFeedback(copyMdBtn, buildSessionMarkdown(session), 'Copied markdown length:');
+    if (sortSelect && sortSelect.value === 'views') renderSessionList();
+  });
+
+  const exportBtnEl = li.querySelector('[data-action="export"]');
+  exportBtnEl.addEventListener('click', () => {
+    const safe = (session.title || 'session').replace(/[^\w\-]+/g, '-').slice(0, 48);
+    downloadTextFile(`afim-${safe}-${session.id}.md`, buildSessionMarkdown(session), 'text/markdown');
+    showToast('Session exported.', 'success');
+  });
 
   const delBtn = li.querySelector('[data-action="delete"]');
-  delBtn.addEventListener('click', () => onDelete(session.id));
+  delBtn.addEventListener('click', () => onDeleteSession(session.id, li));
 
   return li;
 }
 
-async function onDelete(id) {
+async function onDeleteSession(id, cardEl) {
   if (!id) return;
   const ok = confirm('Delete this session?');
   if (!ok) return;
-  await chrome.storage.local.remove(id);
-  log('Deleted:', id);
-  await refreshList();
-  showToast('Session deleted.', 'success');
+
+  const idx = allSessions.findIndex((s) => s.id === id);
+  const removed = idx >= 0 ? allSessions[idx] : null;
+  if (idx >= 0) allSessions.splice(idx, 1);
+  if (cardEl && cardEl.parentNode) cardEl.remove();
+
+  updateStatsPanel();
+  updateEmptyState();
+
+  try {
+    await chrome.storage.local.remove(id);
+    log('Deleted:', id);
+    await processAchievements();
+    showToast('Session deleted.', 'success');
+  } catch (e) {
+    log('Delete failed', e);
+    if (removed && idx >= 0) {
+      allSessions.splice(idx, 0, removed);
+    }
+    await refreshList();
+    showToast('Could not delete session.', 'error');
+  }
 }
 
 async function refreshList() {
+  renderSkeletonCards();
   await loadSessionsFromStorage();
-  sessionList.innerHTML = '';
-  allSessions.forEach((s) => sessionList.appendChild(renderCard(s)));
-  applySearchFilter();
-  updateEmptyState();
+  updateStatsPanel();
+  await processAchievements();
+  renderSessionList();
+}
+
+function setExportMenuOpen(open) {
+  if (!exportMenu) return;
+  exportMenu.classList.toggle('hidden', !open);
+}
+
+function onFilterChipClick(ev) {
+  const btn = ev.target.closest('.filter-chip');
+  if (!btn) return;
+  document.querySelectorAll('.filter-chip').forEach((b) => b.classList.remove('is-active'));
+  btn.classList.add('is-active');
+  renderSessionList();
 }
 
 function platformFromUrl(url) {
@@ -719,8 +1045,62 @@ if (saveApiKeyBtn) {
 });
 
 searchInput.addEventListener('input', () => {
-  applySearchFilter();
-  updateEmptyState();
+  renderSessionList();
+});
+
+if (sortSelect) {
+  sortSelect.addEventListener('change', () => renderSessionList());
+}
+if (dateRangeSelect) {
+  dateRangeSelect.addEventListener('change', () => renderSessionList());
+}
+
+document.querySelectorAll('.filter-chip').forEach((chip) => {
+  chip.addEventListener('click', onFilterChipClick);
+});
+
+if (exportBtn && exportMenu) {
+  exportBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = exportMenu.classList.contains('hidden');
+    setExportMenuOpen(open);
+  });
+}
+
+document.addEventListener('click', () => setExportMenuOpen(false));
+
+if (exportMenu) {
+  exportMenu.addEventListener('click', (e) => e.stopPropagation());
+}
+
+if (exportJsonBtn) {
+  exportJsonBtn.addEventListener('click', () => {
+    exportAllAsJson();
+    setExportMenuOpen(false);
+  });
+}
+if (exportMdBtn) {
+  exportMdBtn.addEventListener('click', () => {
+    exportAllAsMarkdown();
+    setExportMenuOpen(false);
+  });
+}
+
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+    const t = e.target;
+    if (t === searchInput) return;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    e.preventDefault();
+    if (searchInput) {
+      searchInput.focus();
+      searchInput.select();
+    }
+  }
+  if (e.key === 'Escape' && searchInput && document.activeElement === searchInput) {
+    searchInput.value = '';
+    renderSessionList();
+  }
 });
 
 async function initPopup() {

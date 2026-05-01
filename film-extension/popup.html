@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Afim</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
@@ -13,13 +19,50 @@
         <span class="logo">Afim</span>
         <p class="tagline">Your AI coding memory</p>
       </div>
-      <button type="button" id="settingsBtn" class="settings-btn" aria-label="Open settings" title="Settings">
-        ⚙
-      </button>
+      <div class="header-actions">
+        <div class="export-wrap">
+          <button type="button" id="exportBtn" class="icon-btn" aria-label="Export sessions" title="Export">
+            ⤓
+          </button>
+          <div id="exportMenu" class="export-menu hidden" role="menu">
+            <button type="button" class="export-menu-item" id="exportJsonBtn" role="menuitem">
+              Export all as JSON
+            </button>
+            <button type="button" class="export-menu-item" id="exportMdBtn" role="menuitem">
+              Export all as Markdown
+            </button>
+          </div>
+        </div>
+        <button type="button" id="settingsBtn" class="settings-btn" aria-label="Open settings" title="Settings">
+          ⚙
+        </button>
+      </div>
     </header>
 
     <div class="view-shell">
       <section id="mainView" class="view-panel main-view">
+        <section class="stats-panel" aria-label="Summary statistics">
+          <div class="stats-grid">
+            <div class="metric-tile">
+              <span class="metric-label">Time saved <span class="metric-hint">(est.)</span></span>
+              <span id="metricTimeSaved" class="metric-value">—</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Sessions this week</span>
+              <span id="metricWeek" class="metric-value">—</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Total sessions</span>
+              <span id="metricTotal" class="metric-value">—</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Most active</span>
+              <span id="metricModel" class="metric-value metric-value-sm">—</span>
+            </div>
+          </div>
+          <div id="achievementsRow" class="achievements-row" aria-label="Achievements"></div>
+        </section>
+
         <button type="button" id="saveBtn" class="btn btn-primary">
           Save This Session
         </button>
@@ -30,14 +73,44 @@
 
         <p class="scan-note">Navigate to any past chat and click Scan to save it.</p>
 
-        <div class="search-wrap">
-          <input
-            type="search"
-            id="searchInput"
-            class="search-input"
-            placeholder="Search sessions…"
-            autocomplete="off"
-          />
+        <div class="session-toolbar">
+          <div class="search-row">
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Search sessions…"
+              autocomplete="off"
+            />
+            <span class="kbd-hint" title="Focus search">⌘K</span>
+          </div>
+          <div class="filter-chips" role="toolbar" aria-label="Filter by type">
+            <button type="button" class="filter-chip is-active" data-filter="all">All</button>
+            <button type="button" class="filter-chip" data-filter="chatgpt">ChatGPT</button>
+            <button type="button" class="filter-chip" data-filter="claude">Claude</button>
+            <button type="button" class="filter-chip" data-filter="bug">Bug Fix</button>
+            <button type="button" class="filter-chip" data-filter="feature">Feature</button>
+            <button type="button" class="filter-chip" data-filter="refactor">Refactor</button>
+            <button type="button" class="filter-chip" data-filter="learning">Learning</button>
+          </div>
+          <div class="sort-date-row">
+            <label class="toolbar-label">
+              Sort
+              <select id="sortSelect" class="toolbar-select">
+                <option value="recent">Recent</option>
+                <option value="longest">Longest</option>
+                <option value="views">Most viewed</option>
+              </select>
+            </label>
+            <label class="toolbar-label">
+              Date
+              <select id="dateRangeSelect" class="toolbar-select">
+                <option value="any">Any</option>
+                <option value="7d">7 days</option>
+                <option value="30d">30 days</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         <section class="list-section">
