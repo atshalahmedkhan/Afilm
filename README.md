@@ -1,36 +1,104 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🧠 Afim – AI Memory
 
-## Getting Started
+> Save and recall your AI coding conversations across Claude and ChatGPT.  
+> The memory layer your AI tools are missing.
 
-First, run the development server:
+[![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-4285F4?style=flat&logo=googlechrome&logoColor=white)](YOUR_CHROME_STORE_LINK)
+[![Twitter](https://img.shields.io/badge/Twitter-@AtshalA62982-000000?style=flat&logo=x&logoColor=white)](https://x.com/AtshalA62982)
+[![License](https://img.shields.io/badge/License-MIT-7c6aff?style=flat)](LICENSE)
+[![Status](https://img.shields.io/badge/Status-Building%20in%20Public-6affcc?style=flat)]()
+
+---
+
+## 🚀 What is Afim?
+
+Every time you start a new session on Claude or ChatGPT, you start from scratch.
+
+**Afim fixes that.**
+
+It captures, summarizes, and retrieves your past coding conversations — so your AI assistant actually remembers what you've been working on. Cross-platform, local-first, and built for developers.
+
+---
+
+## ✨ Features
+
+| Feature | Description |
+|---|---|
+| 🧠 **Smart Summaries** | Auto-summarizes AI conversations into searchable memory blocks |
+| ⚡ **Instant Recall** | RAG-powered retrieval injects relevant past context into new sessions |
+| 🔒 **Local First** | Everything stored in your browser — no server, no data leaving your machine |
+| 🌐 **Cross Platform** | Works on both Claude and ChatGPT |
+
+---
+
+## 📦 Install
+
+👉 [Install from Chrome Web Store](YOUR_CHROME_STORE_LINK)
+
+Or clone and load unpacked:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/YOUR_USERNAME/afim
+cd afim
+# Load unpacked in chrome://extensions
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 🗺️ Roadmap
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- [x] Chrome Extension v1 — save & recall AI chat summaries
+- [ ] RAG implementation — local embeddings + vector search *(in progress)*
+- [ ] Dataset collection pipeline — GitHub Issues, PRs, Stack Overflow bugs
+- [ ] Qwen2.5-Coder fine-tune v1 — bug-specialized model on H100
+- [ ] Afim Model API + VS Code Extension — compete with Cursor
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## 🧱 Tech Stack
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Chrome Extension (Manifest V3)
+- IndexedDB (local storage, no server)
+- RAG / Local Embeddings (`nomic-embed-text` via transformers.js)
+- Qwen2.5-Coder (base model for fine-tuning)
+- Python / HuggingFace Transformers
+- H100 GPU for training
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## 🔭 The Bigger Vision
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The extension is the **data flywheel**.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Users save real bug conversations → that becomes training data → fine-tuned open source LLM specialized for bug detection → better than any general-purpose model at this specific task.
+
+```
+User chats → Afim captures → Dataset → Fine-tune Qwen → Bug LLM → API → IDE plugin
+```
+
+Building this open source. All of it.
+
+---
+
+## 🤝 Contributing
+
+Week 1. 4 users. Building in public.
+
+If you're a developer who uses Claude or ChatGPT daily — install it, break it, tell me what's wrong. That's the whole point right now.
+
+- 🐛 [Open an issue](https://github.com/YOUR_USERNAME/afim/issues)
+- 💬 [DM on Twitter](https://x.com/AtshalA62982)
+
+---
+
+## 👤 About
+
+Built by **Atshal Ahmed** — F-1 international student at SUNY Buffalo.  
+Building in public from Buffalo, NY.  
+Follow the journey on [X @AtshalA62982](https://x.com/AtshalA62982)
+
+---
+
+## 📄 License
+
+MIT — use it, fork it, build on it.
