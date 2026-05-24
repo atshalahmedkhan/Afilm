@@ -1,104 +1,118 @@
-# 🧠 Afim – AI Memory
+# Afim
 
-> Save and recall your AI coding conversations across Claude and ChatGPT.  
-> The memory layer your AI tools are missing.
+> Local-first memory for AI coding sessions across Claude and ChatGPT.
 
-[![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-4285F4?style=flat&logo=googlechrome&logoColor=white)](YOUR_CHROME_STORE_LINK)
-[![Twitter](https://img.shields.io/badge/Twitter-@AtshalA62982-000000?style=flat&logo=x&logoColor=white)](https://x.com/AtshalA62982)
-[![License](https://img.shields.io/badge/License-MIT-7c6aff?style=flat)](LICENSE)
-[![Status](https://img.shields.io/badge/Status-Building%20in%20Public-6affcc?style=flat)]()
+[![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-4285F4?style=flat&logo=googlechrome&logoColor=white)](#)
+[![Status](https://img.shields.io/badge/Status-Building%20in%20Public-6affcc?style=flat)](#)
+[![X](https://img.shields.io/badge/X-@AtshalA62982-000000?style=flat&logo=x&logoColor=white)](https://x.com/AtshalA62982)
+[![License: MIT](https://img.shields.io/badge/License-MIT-7c6aff?style=flat)](LICENSE)
 
----
+Afim helps developers carry context from one AI chat to the next. It captures coding conversations, summarizes them into searchable memory, and lets you reuse that context in future Claude or ChatGPT sessions.
 
-## 🚀 What is Afim?
+## Why Afim?
 
-Every time you start a new session on Claude or ChatGPT, you start from scratch.
+AI coding tools are powerful, but every new chat starts cold.
 
-**Afim fixes that.**
+Afim gives your assistant memory of:
 
-It captures, summarizes, and retrieves your past coding conversations — so your AI assistant actually remembers what you've been working on. Cross-platform, local-first, and built for developers.
+- what you were building
+- bugs you already debugged
+- architecture decisions you made
+- useful explanations from past sessions
+- context you do not want to repeat again
 
----
-
-## ✨ Features
+## Features
 
 | Feature | Description |
 |---|---|
-| 🧠 **Smart Summaries** | Auto-summarizes AI conversations into searchable memory blocks |
-| ⚡ **Instant Recall** | RAG-powered retrieval injects relevant past context into new sessions |
-| 🔒 **Local First** | Everything stored in your browser — no server, no data leaving your machine |
-| 🌐 **Cross Platform** | Works on both Claude and ChatGPT |
+| Smart summaries | Turns AI coding chats into reusable memory blocks |
+| Local-first storage | Stores memory in your browser, not on a remote server |
+| Claude + ChatGPT support | Works across the AI tools developers already use |
+| Context reuse | Copy relevant past summaries into new sessions |
+| Built for developers | Designed around debugging, project context, and coding workflows |
 
----
+## Install
 
-## 📦 Install
+### Chrome extension
 
-👉 [Install from Chrome Web Store](YOUR_CHROME_STORE_LINK)
+The Chrome Web Store release is coming soon.
 
-Or clone and load unpacked:
+To run locally:
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/afim
-cd afim
-# Load unpacked in chrome://extensions
+git clone https://github.com/atshalahmedkhan/Afim.git
+cd Afim/film-extension
 ```
 
----
+Then:
 
-## 🗺️ Roadmap
+1. Open `chrome://extensions`
+2. Turn on Developer mode
+3. Click **Load unpacked**
+4. Select the `film-extension` folder
 
-- [x] Chrome Extension v1 — save & recall AI chat summaries
-- [ ] RAG implementation — local embeddings + vector search *(in progress)*
-- [ ] Dataset collection pipeline — GitHub Issues, PRs, Stack Overflow bugs
-- [ ] Qwen2.5-Coder fine-tune v1 — bug-specialized model on H100
-- [ ] Afim Model API + VS Code Extension — compete with Cursor
+For full extension setup, API key setup, and troubleshooting, see:
 
----
-
-## 🧱 Tech Stack
-
-- Chrome Extension (Manifest V3)
-- IndexedDB (local storage, no server)
-- RAG / Local Embeddings (`nomic-embed-text` via transformers.js)
-- Qwen2.5-Coder (base model for fine-tuning)
-- Python / HuggingFace Transformers
-- H100 GPU for training
-
----
-
-## 🔭 The Bigger Vision
-
-The extension is the **data flywheel**.
-
-Users save real bug conversations → that becomes training data → fine-tuned open source LLM specialized for bug detection → better than any general-purpose model at this specific task.
-
-```
-User chats → Afim captures → Dataset → Fine-tune Qwen → Bug LLM → API → IDE plugin
+```txt
+film-extension/README.md
 ```
 
-Building this open source. All of it.
+### Landing page
 
----
+The repo also includes a Next.js landing page.
 
-## 🤝 Contributing
+```bash
+git clone https://github.com/atshalahmedkhan/Afim.git
+cd Afim
+npm install
+npm run dev
+```
 
-Week 1. 4 users. Building in public.
+## Tech stack
 
-If you're a developer who uses Claude or ChatGPT daily — install it, break it, tell me what's wrong. That's the whole point right now.
+- Chrome Extension, Manifest V3
+- JavaScript, HTML, CSS
+- Chrome local storage
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
 
-- 🐛 [Open an issue](https://github.com/YOUR_USERNAME/afim/issues)
-- 💬 [DM on Twitter](https://x.com/AtshalA62982)
+## Roadmap
 
----
+- [x] Chrome extension MVP
+- [x] Local session summaries
+- [ ] Better recall and search
+- [ ] Local embeddings and vector search
+- [ ] Dataset pipeline for real debugging conversations
+- [ ] Fine-tuned bug-focused coding model
+- [ ] Afim API
+- [ ] VS Code extension
 
-## 👤 About
+## Vision
 
-Built by **Atshal Ahmed** — F-1 international student at SUNY Buffalo.  
-Building in public from Buffalo, NY.  
-Follow the journey on [X @AtshalA62982](https://x.com/AtshalA62982)
+Afim starts as a memory layer for AI coding chats.
 
----
+Long term, the goal is to turn real debugging conversations into a high-quality dataset for training better developer tools, including a bug-focused coding model and IDE integrations.
 
-## 📄 License
+```txt
+AI chats -> Afim memory -> Dataset -> Fine-tuned model -> API -> IDE plugin
+```
 
-MIT — use it, fork it, build on it.
+## Contributing
+
+Afim is early and built in public.
+
+Try it, break it, and open an issue with what feels confusing, broken, or missing.
+
+- [Open an issue](https://github.com/atshalahmedkhan/Afim/issues)
+- [Follow on X](https://x.com/AtshalA62982)
+
+## About
+
+Built by [Atshal Ahmed](https://x.com/AtshalA62982) & [Tejas Govind](https://x.com/TejasGovin17982).
+
+
+## License
+
+MIT
